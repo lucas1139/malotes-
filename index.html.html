@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de Malotes</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f1f5f9;color:#0f172a;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.app{max-width:560px;margin:0 auto}
+.header,.card{border-radius:14px;padding:14px;margin-bottom:12px}
+.header{background:#1e3a5f;color:#fff}
+.card{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.badge{background:rgba(255,255,255,.16);padding:5px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.row,.meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.meta{grid-template-columns:128px minmax(0,1fr)}
+label{display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:#475569}
+.header label{color:#cbd5e1}
+input{width:100%;min-width:0;height:44px;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;font-size:16px;background:#fff;color:#0f172a}
+input[type=time]{-webkit-appearance:none;appearance:none}
+.field{margin-bottom:10px}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation;color:#0f172a}
+.btn{width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;background:#e2e8f0}
+.primary{background:#1e3a5f;color:#fff}
+.save{background:#15803d;color:#fff;margin-top:6px}
+.mt{margin-top:8px}
+.hora{display:flex;gap:4px}.hora input{padding:8px 4px}.hora .mini{padding:0 6px;font-size:12px}
+.row.th{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.mini,.chip{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:0 10px;font-weight:700}
+.acao{min-height:46px;border-radius:12px;border:2px solid #cbd5e1;background:#fff;font-size:15px;font-weight:700}
+.acao.on.ret{border-color:#1d4ed8;background:#eff6ff;color:#1d4ed8}
+.acao.on.dev{border-color:#15803d;background:#f0fdf4;color:#15803d}
+#readerBox{display:none;margin-top:10px}
+#status{margin-top:8px;font-size:13px;color:#334155}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.kpis div{background:#fff;border-radius:12px;padding:10px 2px;text-align:center;font-size:11px;color:#64748b}
+.kpis strong{display:block;font-size:18px;color:#1e3a5f}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chip{min-height:36px;border-radius:999px;font-size:12px}
+.chip.on{background:#1e3a5f;color:#fff}
+.item{border-bottom:1px solid #e2e8f0;padding:10px 0;font-size:14px;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#dbeafe;color:#1d4ed8}
+.pill.dev{background:#dcfce7;color:#15803d}
+.sub{color:#475569;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="top">
+      <div><div style="font-size:18px;font-weight:800">Controle de Malotes</div><div style="font-size:12px;opacity:.85">Sequência cronológica + memória por tag</div></div>
+      <div class="badge" id="badge"></div>
+    </div>
+    <div class="meta">
+      <div><label for="data">Data</label><input id="data" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10"></div>
+      <div><label for="motorista">Motorista</label><input id="motorista" placeholder="Nome do motorista"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <button type="button" class="btn primary" id="abrir">Abrir câmera e ler código</button>
+    <input type="file" id="foto" accept="image/*" hidden>
+    <button type="button" class="btn mt" id="btnFoto">Ler de uma foto (câmera ou galeria)</button>
+    <div id="readerBox"><div id="reader"></div><button type="button" class="btn mt" id="fechar">Fechar câmera</button></div>
+    <div id="fileReader" hidden></div>
+    <div id="status" role="status">Pronto.</div>
+  </div>
+
+  <div class="card">
+    <div class="row th field">
+      <div><label for="tag">Nº da tag *</label><input id="tag" inputmode="numeric" placeholder="Ex: 00150" autocomplete="off"></div>
+      <div><label for="hora">Hora</label><div class="hora"><input id="hora" type="time"><button type="button" class="mini" id="agora">Agora</button></div></div>
+    </div>
+    <div class="row field">
+      <div><label for="unidade">Unidade</label><input id="unidade" placeholder="Ex: Matriz"></div>
+      <div><label for="resp">Responsável</label><input id="resp" placeholder="Quem entregou"></div>
+    </div>
+    <label>Ação</label>
+    <div class="row field">
+      <button type="button" class="acao ret on" id="ret">Retirada</button>
+      <button type="button" class="acao dev" id="dev">Devolução</button>
+    </div>
+    <button type="button" class="btn save" id="salvar">Salvar registro</button>
+  </div>
+
+  <div class="kpis">
+    <div><strong id="kTotal">0</strong>Eventos</div><div><strong id="kRet">0</strong>Retiradas</div><div><strong id="kDev">0</strong>Devoluções</div><div><strong id="kPend">0</strong>Pendentes</div>
+  </div>
+
+  <div class="card">
+    <div class="field"><label for="busca">Pesquisar</label><input id="busca" placeholder="Tag, unidade, responsável..."></div>
+    <div class="filters">
+      <button type="button" class="chip on" data-f="">Todos</button>
+      <button type="button" class="chip" data-f="Retirada">Retiradas</button>
+      <button type="button" class="chip" data-f="Devolução">Devoluções</button>
+    </div>
+    <div id="lista"></div>
+    <div class="row mt">
+      <button type="button" class="btn" id="exportar">Exportar CSV</button>
+      <button type="button" class="btn" id="limpar">Limpar o dia</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const K_EV = "malotes_eventos_v1", K_MEM = "malotes_memoria_v1";
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+let events = load(K_EV, []), mem = load(K_MEM, {});
+let acao = "Retirada", filtro = "", scanner = null, busy = false, manual = false, horaManual = false, auto = {};
+
+const p2 = n => String(n).padStart(2, "0");
+const hoje = () => { const d = new Date(); return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`; };
+const agora = () => { const d = new Date(); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const status = m => $("status").textContent = m;
+
+function setAcao(a) {
+  acao = a;
+  $("ret").classList.toggle("on", a === "Retirada");
+  $("dev").classList.toggle("on", a === "Devolução");
+}
+
+function lembrar() {
+  // limpa o que foi preenchido automaticamente pela tag anterior
+  for (const id in auto) if ($(id).value === auto[id]) $(id).value = "";
+  auto = {};
+  const tag = $("tag").value.trim(), info = mem[tag];
+  if (!info) { if (!manual) setAcao("Retirada"); return; }
+  for (const [id, v] of [["unidade", info.unidade], ["resp", info.responsavel]])
+    if (v && !$(id).value.trim()) $(id).value = auto[id] = v;
+  if (!manual) setAcao(info.ultimaAcao === "Retirada" ? "Devolução" : "Retirada");
+  status(`Tag ${tag} reconhecida. Confira os dados e salve.`);
+}
+
+function local(e) {
+  if (e.lat) return `<a href="https://www.google.com/maps?q=${esc(e.lat)},${esc(e.lon)}" target="_blank" rel="noopener">📍 Ver no mapa</a> (precisão de ${esc(e.precisao)} m)`;
+  return esc(e.gps || "Sem localização");
+}
+
+// O registro é salvo na hora; a localização entra assim que o GPS responder
+function localizar(e) {
+  const fim = dados => { Object.assign(e, dados); save(K_EV, events); render(); };
+  if (!navigator.geolocation) return fim({ gps: "Sem localização" });
+  navigator.geolocation.getCurrentPosition(
+    p => fim({ lat: p.coords.latitude.toFixed(6), lon: p.coords.longitude.toFixed(6), precisao: Math.round(p.coords.accuracy), gps: "" }),
+    () => fim({ gps: "Sem localização" }),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+
+function render() {
+  const n = Object.keys(mem).length;
+  $("badge").textContent = `${n} ${n === 1 ? "tag aprendida" : "tags aprendidas"}`;
+  const ultimo = {};
+  events.forEach(e => ultimo[e.tag] = e.acao);
+  $("kTotal").textContent = events.length;
+  $("kRet").textContent = events.filter(e => e.acao === "Retirada").length;
+  $("kDev").textContent = events.filter(e => e.acao === "Devolução").length;
+  $("kPend").textContent = Object.values(ultimo).filter(a => a === "Retirada").length;
+  const q = $("busca").value.trim().toLowerCase();
+  const list = events.filter(e => (!filtro || e.acao === filtro) &&
+    `${e.tag} ${e.unidade} ${e.responsavel} ${e.motorista}`.toLowerCase().includes(q)).reverse(); // mais novo primeiro
+  $("lista").innerHTML = list.map(e => `<div class="item"><strong>#${e.seq} · TAG ${esc(e.tag)}</strong>
+    <span class="pill ${e.acao === "Devolução" ? "dev" : ""}">${esc(e.acao)}</span>
+    <div class="sub">${esc(e.data)} ${esc(e.hora)} · ${esc(e.unidade || "Unidade não informada")} · ${esc(e.responsavel || "sem responsável")}</div><div class="sub">${local(e)}</div></div>`).join("")
+    || '<div class="sub">Nenhum registro.</div>';
+}
+
+function salvar() {
+  const tag = $("tag").value.trim();
+  if (!tag) { status("Informe o número da tag antes de salvar."); $("tag").focus(); return; }
+  const data = $("data").value.trim() || hoje();
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(data)) { status("Data incompleta. Use DD/MM/AAAA."); return; }
+  const hora = (horaManual && $("hora").value) || agora();
+  const unidade = $("unidade").value.trim(), responsavel = $("resp").value.trim();
+  const e = { seq: events.reduce((m, x) => Math.max(m, x.seq), 0) + 1, data, hora, tag, acao, unidade, responsavel, motorista: $("motorista").value.trim(), gps: "Buscando localização..." };
+  events.push(e);
+  mem[tag] = { unidade: unidade || mem[tag]?.unidade || "", responsavel: responsavel || mem[tag]?.responsavel || "", ultimaAcao: acao };
+  const ok = save(K_EV, events) && save(K_MEM, mem);
+  ["tag", "unidade", "resp"].forEach(id => $(id).value = "");
+  auto = {}; manual = horaManual = false;
+  setAcao("Retirada");
+  $("hora").value = agora();
+  render();
+  localizar(e);
+  status(ok ? `Salvo #${e.seq}: tag ${tag} (${e.acao}) às ${hora}.`
+            : "Atenção: o navegador não gravou. Exporte o CSV antes de fechar a página.");
+}
+
+function leu(texto) {
+  $("tag").value = texto.trim();
+  $("hora").value = agora(); horaManual = false;
+  status(`Código lido: ${texto.trim()}`);
+  lembrar();
+}
+
+async function fecharCamera() {
+  const s = scanner; scanner = null;
+  if (s) try { await s.stop(); s.clear(); } catch (e) {}
+  $("readerBox").style.display = "none";
+}
+
+async function abrirCamera() {
+  if (scanner || busy) return;
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+    return status("Câmera ao vivo só funciona com a página aberta por https. Use a leitura por foto.");
+  if (!window.Html5Qrcode) return status("Leitor não carregou. Verifique a internet e recarregue.");
+  busy = true;
+  $("readerBox").style.display = "block";
+  status("Solicitando a câmera...");
+  const s = new Html5Qrcode("reader");
+  let lido = false;
+  try {
+    await s.start({ facingMode: "environment" },
+      { fps: 10, qrbox: (w, h) => ({ width: Math.floor(w * .85), height: Math.floor(Math.min(h * .6, 160)) }) },
+      txt => { if (lido) return; lido = true; leu(txt); setTimeout(fecharCamera, 0); });
+    scanner = s;
+    status("Aponte para o código da tag.");
+  } catch (err) {
+    $("readerBox").style.display = "none";
+    status("Não foi possível abrir a câmera. Libere a permissão no navegador ou use a leitura por foto.");
+  }
+  busy = false;
+}
+
+async function lerFoto() {
+  const file = $("foto").files[0];
+  $("foto").value = "";
+  if (!file) return;
+  if (!window.Html5Qrcode) return status("Leitor não carregou. Digite o número da tag.");
+  await fecharCamera();
+  status("Lendo a foto...");
+  try { leu(await new Html5Qrcode("fileReader").scanFile(file, false)); }
+  catch (e) { status("Não achei um código na foto. Aproxime, ilumine bem ou digite o número."); }
+}
+
+async function exportar() {
+  if (!events.length) return status("Não há registros para exportar.");
+  const cel = v => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t) && isNaN(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+  const csv = "\uFEFF" + ["SEQ;DATA;HORA;TAG;ACAO;UNIDADE;RESPONSAVEL;MOTORISTA;LATITUDE;LONGITUDE;PRECISAO_M",
+    ...events.map(e => [e.seq, e.data, e.hora, e.tag, e.acao, e.unidade, e.responsavel, e.motorista, e.lat, e.lon, e.precisao].map(cel).join(";"))].join("\r\n");
+  const nome = `controle_malotes_${hoje().replace(/\//g, "-")}.csv`;
+  const file = new File([csv], nome, { type: "text/csv" });
+  if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+$("data").value = hoje();
+$("hora").value = agora();
+$("data").oninput = () => {
+  const d = $("data").value.replace(/\D/g, "").slice(0, 8);
+  $("data").value = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join("/");
+};
+$("abrir").onclick = abrirCamera;
+$("fechar").onclick = fecharCamera;
+$("btnFoto").onclick = () => $("foto").click();
+$("foto").onchange = lerFoto;
+$("agora").onclick = () => { $("hora").value = agora(); horaManual = false; };
+$("hora").oninput = () => horaManual = true;
+$("ret").onclick = () => { manual = true; setAcao("Retirada"); };
+$("dev").onclick = () => { manual = true; setAcao("Devolução"); };
+$("salvar").onclick = salvar;
+$("tag").onchange = lembrar;
+$("busca").oninput = render;
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
+  filtro = c.dataset.f; render();
+});
+$("exportar").onclick = exportar;
+$("limpar").onclick = () => {
+  const d = $("data").value, n = events.filter(e => e.data === d).length;
+  if (!n) return status(`Não há registros em ${d}.`);
+  if (!confirm(`Apagar ${n} registro(s) de ${d}? Exporte o CSV antes se precisar deles.`)) return;
+  events = events.filter(e => e.data !== d);
+  save(K_EV, events); render();
+  status(`Registros de ${d} apagados. A memória das tags foi mantida.`);
+};
+render();
+</script>
+</body>
+</html>
